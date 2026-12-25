@@ -465,6 +465,40 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
 #aReg .btn,#aLogin .btn{height:54px;border-radius:27px;font-size:16px;font-weight:700;background:linear-gradient(90deg,#2b86fd,#6a5cff);color:#fff;box-shadow:0 8px 20px rgba(76,110,255,.35)}
 #aReg .btn:disabled{box-shadow:none}
 #aReg .card>.btn,#aLogin .card>.btn{width:calc(100% - 32px)}
+/* ===== компьютер ===== */
+@media(min-width:900px){
+  #app{max-width:1280px;--side:380px}
+  .tab,#tabbar{right:auto;width:var(--side);border-right:1px solid var(--sep)}
+  .fab{right:auto;left:calc(var(--side) - 72px)}
+  .push{left:var(--side)}
+  #app::before{content:"Выберите чат, чтобы начать общение";position:absolute;left:var(--side);right:0;top:50%;text-align:center;color:var(--ter);font-size:15px}
+  .push .scroll>*{max-width:640px;margin-left:auto!important;margin-right:auto!important}
+  .push .scroll>.btn,.push .scroll>.frz{max-width:608px}
+  .msgs{padding-left:max(20px,calc((100% - 780px)/2));padding-right:max(20px,calc((100% - 780px)/2))}
+  .m{max-width:min(520px,75%)}
+  .comp{padding-left:max(12px,calc((100% - 804px)/2));padding-right:max(12px,calc((100% - 804px)/2))}
+  .ro{left:50%;right:auto;width:420px;margin-left:-210px}
+  #rpBar,#rec{padding-left:max(16px,calc((100% - 804px)/2));padding-right:max(16px,calc((100% - 804px)/2))}
+  #emo,#fx{left:auto;right:max(12px,calc((100% - 804px)/2))}
+  #emo{width:400px}
+  #down{right:max(14px,calc((100% - 804px)/2))}
+  .sheet{left:50%;right:auto;width:440px;margin-left:-220px;bottom:24px;border-radius:24px;transform:translateY(130%)}
+  .sheet.on{transform:none}
+  .av .scroll>.form,#aIntro>.btn{width:100%;max-width:440px;margin-left:auto;margin-right:auto}
+  #rV{object-fit:contain}
+  #lV{width:220px;height:165px}
+  #toast{left:auto;right:24px;margin:0}
+  #pChat.drag::after{content:"Отпустите, чтобы отправить";position:absolute;inset:12px;z-index:20;display:grid;place-items:center;border:3px dashed var(--acc);border-radius:20px;background:rgba(127,127,127,.18);font-size:20px;pointer-events:none}
+  *{scrollbar-width:thin;scrollbar-color:var(--sep) transparent}
+}
+@media(hover:hover){
+  .row:hover,.srow:hover,.mi:hover,.opt:hover{background:var(--surf)}
+  .mi:hover,.opt:hover{background:var(--hi)}
+  .btn:hover,.cb:hover,.cctl button:hover{filter:brightness(1.07)}
+  .ib:hover,.bk:hover{background:var(--hi)}
+}
+.row.sel,.row.sel:hover{background:var(--pc)}
+.fld input:focus-visible,#fbar input:focus-visible{outline:none}
 </style>
 </head>
 <body>
@@ -959,7 +993,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     if(!arr.length){if(!um)L.appendChild(el('div','emptyl',q?'Ничего не найдено':'Чатов пока нет. Откройте «Контакты» и напишите кому-нибудь.'));return}
     arr.forEach(function(c){
       var p=person(c.id),m=c.msgs[c.msgs.length-1];
-      var r=el('button','row'+(c.pin?' pin':''));r.appendChild(ava(p,54));
+      var r=el('button','row'+(c.pin?' pin':'')+(c.id===cur?' sel':''));r.appendChild(ava(p,54));
       var b=el('div','bd'),l1=el('div','l1'),l2=el('div','l2');
       var nm=el('span','nm');nm.appendChild(el('b','',p.name));nm.appendChild(badges(p.id,p.role));l1.appendChild(nm);
       var t=el('span','tm');if(m&&m.d!=='in')t.innerHTML=ic(m.r?'dc':'ck');t.appendChild(document.createTextNode(m?lt(m.ts):''));l1.appendChild(t);
@@ -1016,6 +1050,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     E.appendChild(grp(rows));
     var del=srow('bin','#e53935','Удалить аккаунт',null,function(){ask('Удалить аккаунт?','Аккаунт, переписка и Stars будут удалены безвозвратно.','Удалить',wipe)});
     del.querySelector('.sb span').style.color='var(--red)';
+    E.appendChild(grp([srow('up','#0b61a4','Проверить обновления',VER,function(){checkUpdate(true)})]));
     E.appendChild(grp([srow('out','#8e8e93','Выйти',null,logout),del]));
   }
   function renderProfile(){
@@ -1486,6 +1521,27 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   /* ===== кнопка «вниз» ===== */
   $('#msgs').addEventListener('scroll',function(){$('#down').classList.toggle('on',this.scrollHeight-this.scrollTop-this.clientHeight>240)},{passive:true});
   $('#down').onclick=function(){var M=$('#msgs');M.scrollTo({top:M.scrollHeight,behavior:'smooth'})};
+
+  /* ===== клавиатура, вставка и перетаскивание файлов ===== */
+  function sendFiles(list){
+    var p=cur&&person(cur),to=cur;if(!p||p.svc||p.del||(S.acc&&S.acc.frozen))return;
+    [].slice.call(list,0,10).forEach(function(f){if(/^image\//.test(f.type))sendImage(f,to);else if(/^video\//.test(f.type))sendVideo(f,to);else toast('Можно отправить только фото и видео')})}
+  document.addEventListener('paste',function(e){
+    var f=e.clipboardData&&e.clipboardData.files;if(!f||!f.length||!cur)return;e.preventDefault();
+    var to=cur,list=[].slice.call(f);ask('Отправить из буфера?','Получатель: '+person(to).name,'Отправить',function(){if(cur===to)sendFiles(list)})});
+  function hasFiles(e){return e.dataTransfer&&[].indexOf.call(e.dataTransfer.types,'Files')>-1}
+  document.addEventListener('dragover',function(e){if(!hasFiles(e))return;e.preventDefault();$('#pChat').classList.toggle('drag',!!cur&&!!e.target.closest('#pChat'))});
+  document.addEventListener('dragleave',function(e){if(!e.relatedTarget)$('#pChat').classList.remove('drag')});
+  document.addEventListener('drop',function(e){if(!hasFiles(e))return;e.preventDefault();$('#pChat').classList.remove('drag');if(e.target.closest('#pChat'))sendFiles(e.dataTransfer.files)});
+  document.addEventListener('keydown',function(e){
+    if(e.key!=='Escape'||CL||!S.session)return;
+    var open=$$('.sheet.on,#dlg.on,#mmenu.on,#emo.on,#fx.on').length,top=$$('#pUser.on,#pWallet.on,#pEdit.on,#pPrem.on,#pAppeal.on').pop();
+    if(REC)return stopRec(false);
+    if($('#imgv').classList.contains('on'))return closeViewer();
+    if(open){closeMenu();$('#emo').classList.remove('on');$('#fx').classList.remove('on');return}
+    if($('#fbar').classList.contains('on'))return closeFind();
+    if(top)return top.classList.remove('on');
+    if(cur)closeChat()},true);
 
   /* фото */
   $('#tilePhoto').onclick=function(){closeSheets();$('#file').click()};
@@ -1982,14 +2038,20 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   },{passive:true});
 
   applyTheme();
-  var VER='2026-12-25-f';if(UI.ver!==VER){UI.ver=VER;save();setTimeout(function(){toast('Обновлено до версии '+VER)},2500)}
+  var VER='2026-12-25-h';if(UI.ver!==VER){UI.ver=VER;save();setTimeout(function(){toast('Обновлено до версии '+VER)},2500)}
   /* ===== OTA: сравниваем версию на сайте с запущенной ===== */
   var updAsked='',updT=0;
-  function checkUpdate(){
-    if(!/^https?:$/.test(location.protocol)||document.hidden||CL||REC||Date.now()-updT<60000)return;updT=Date.now();
-    fetch(location.pathname+'?check='+updT,{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
-      var m=/var VER='([\w.-]+)'/.exec(t),v=m&&m[1];if(!v||v===VER||v===updAsked||CL||REC)return;updAsked=v;
-      ask('Доступно обновление','Версия '+v+'. Из аккаунта выходить не придётся.','Обновить',function(){saveDraft();location.replace(location.pathname+'?v='+encodeURIComponent(v))})}).catch(function(){})}
+  function checkUpdate(manual){
+    manual=manual===true;
+    if(!/^https?:$/.test(location.protocol)){if(manual)toast('Проверка работает, когда приложение открыто с сайта (https), а не из файла');return}
+    if(!manual&&(document.hidden||Date.now()-updT<60000))return;
+    if(CL||REC)return;updT=Date.now();
+    if(manual)toast('Проверяю обновления…');
+    fetch(location.pathname+'?check='+updT,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+      var m=/var VER='([\w.-]+)'/.exec(t),v=m&&m[1];if(CL||REC)return;
+      if(!v||v===VER){if(manual)toast('У вас последняя версия: '+VER);return}
+      if(v===updAsked&&!manual)return;updAsked=v;
+      ask('Доступно обновление','Версия '+v+'. Из аккаунта выходить не придётся.','Обновить',function(){saveDraft();location.replace(location.pathname+'?v='+encodeURIComponent(v))})}).catch(function(){if(manual)toast('Не удалось проверить. Проверьте интернет')})}
   setTimeout(checkUpdate,5000);setInterval(checkUpdate,600000);
   document.addEventListener('visibilitychange',checkUpdate);
   if(sb){
