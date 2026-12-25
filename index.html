@@ -466,8 +466,8 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
 #aReg .btn:disabled{box-shadow:none}
 #aReg .card>.btn,#aLogin .card>.btn{width:calc(100% - 32px)}
 /* ===== компьютер ===== */
-@media(min-width:900px){
-  #app{max-width:1280px;--side:380px}
+@media(min-width:700px){
+  #app{max-width:none;box-shadow:none;--side:clamp(280px,30vw,420px)}
   .tab,#tabbar{right:auto;width:var(--side);border-right:1px solid var(--sep)}
   .fab{right:auto;left:calc(var(--side) - 72px)}
   .push{left:var(--side)}
@@ -663,6 +663,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   <div id="callv" aria-hidden="true"><video id="rV" autoplay playsinline muted></video><audio id="rA" autoplay></audio><video id="lV" autoplay playsinline muted></video>
     <div class="cinfo"><div id="cAv"></div><b id="cNm"></b><small id="cSs"></small></div>
     <div class="cctl" id="cIn"><button id="cDec" class="rd hg" type="button" aria-label="Отклонить"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg></button><button id="cAcc" class="gr" type="button" aria-label="Ответить"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg></button></div>
+    <select id="micSel" aria-label="Микрофон" style="display:none;position:relative;z-index:5;align-self:center;max-width:min(320px,86vw);margin:0 auto 12px;padding:10px 12px;border-radius:12px;border:0;background:#222;color:#fff;font:inherit;font-size:14px"></select>
     <div class="cctl" id="cOut"><button id="cMic" type="button" aria-label="Микрофон"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 003-3V5a3 3 0 00-6 0v6a3 3 0 003 3zm5-3a5 5 0 01-10 0H5a7 7 0 006 6.9V21h2v-3.1A7 7 0 0019 11z"/></svg></button><button id="cSpk" type="button" aria-label="Громкая связь"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0014 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button><button id="cScr" type="button" aria-label="Выключить экран"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg></button><button id="cCam" type="button" aria-label="Камера"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10.5V7a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h12a1 1 0 001-1v-3.5l4 4v-11z"/></svg></button><button id="cEnd" class="rd hg" type="button" aria-label="Завершить"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.6 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z"/></svg></button></div></div>
   <div id="cDark" aria-hidden="true"><span>Удерживайте экран, чтобы включить</span></div>
   <div id="imgv" aria-hidden="true"><div class="ivb"><button id="ivX" type="button" aria-label="Закрыть"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button id="ivS" type="button"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14"/></svg>Сохранить</button></div><img id="ivI" alt="Фото" draggable="false"></div>
@@ -1745,12 +1746,32 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     var gm=function(v){return navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:v?{facingMode:'user',width:{ideal:640}}:false})};
     return gm(c.video).catch(function(e){if(c.video&&CL===c){toast('Камера недоступна, разговор будет без видео');c.video=c.cam=false;return gm(false)}throw e}).then(function(st){
       if(CL!==c){stopSt(st);throw new Error('gone')}
-      c.stream=st;showLocal()});
+      c.stream=st;showLocal();listMics(c)});
   }
+  /* выбор микрофона: на компьютере «по умолчанию» часто стоит не то устройство */
+  function listMics(c){
+    var sel=$('#micSel');sel.style.display='none';
+    var t=c.stream.getAudioTracks()[0];if(!t)return;
+    if(t.muted)toast('Микрофон молчит. Проверьте, не выключен ли он в системе');
+    if(matchMedia('(pointer:coarse)').matches)return;
+    navigator.mediaDevices.enumerateDevices().then(function(ds){
+      if(CL!==c)return;var cur_=t.getSettings().deviceId;sel.innerHTML='';
+      ds.filter(function(d){return d.kind==='audioinput'}).forEach(function(d,i){
+        var o=new Option(d.label||'Микрофон '+(i+1),d.deviceId);o.selected=d.deviceId===cur_;sel.add(o)});
+      sel.style.display=sel.options.length>1?'block':'none'}).catch(function(){})}
+  $('#micSel').onchange=function(){
+    var c=CL;if(!c||!c.stream)return;
+    navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:this.value},echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(st){
+      if(CL!==c)return stopSt(st);
+      var nt=st.getAudioTracks()[0],old=c.stream.getAudioTracks()[0];
+      if(old){nt.enabled=old.enabled;old.stop();c.stream.removeTrack(old)}
+      c.stream.addTrack(nt);
+      if(c.pc)c.pc.getTransceivers().forEach(function(tr){if(tr.receiver.track.kind==='audio')tr.sender.replaceTrack(nt).catch(function(){})})
+    }).catch(function(){toast('Этот микрофон не открывается')})};
   function callErr(e){if(e&&e.message==='gone')return;
     var d=e&&(e.name==='NotAllowedError'||e.name==='SecurityError'),nf=e&&e.name==='NotFoundError';
     if(CL&&CL.dir==='in'&&CL.st!=='ringing')sigC(CL,'decline');
-    endCall(CL&&CL.dir==='out'&&CL.invited,d?permMsg(CL&&CL.video):nf?'Микрофон или камера не найдены':'Не удалось начать звонок')}
+    endCall(CL&&CL.dir==='out'&&CL.invited,d?permMsg(CL&&CL.video):nf?'Микрофон или камера не найдены':e&&e.name==='NotReadableError'?'Микрофон занят другой программой или запрещён в настройках системы':'Не удалось начать звонок')}
   function mkPc(){
     var c=CL,pc=c.pc=new RTCPeerConnection({iceServers:ICE});
     pc.onicecandidate=function(e){if(e.candidate&&CL===c)sigC(c,'ice',e.candidate.toJSON())};
@@ -1866,7 +1887,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     if(!CL)return;var c=CL;c.spk=!!on;$('#cSpk').classList.toggle('on',c.spk);
     var a=$('#rA');
     if(window.MMNative&&MMNative.setSpeaker){a.volume=1;try{MMNative.setSpeaker(!!on);if(MMNative.proximity)MMNative.proximity(!on&&!c.video)}catch(e){}return}
-    a.volume=on?1:.35;
+    a.volume=on||!matchMedia('(pointer:coarse)').matches?1:.35;
     var md=navigator.mediaDevices;
     if(a.setSinkId&&md&&md.enumerateDevices)md.enumerateDevices().then(function(ds){
       if(CL!==c||c.spk!==!!on)return;
