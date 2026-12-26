@@ -9,6 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%201024%201024%22%20width%3D%221024%22%20height%3D%221024%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237b4dff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231e8bff%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22230%22%20fill%3D%22url%28%23g%29%22/%3E%3Cpath%20d%3D%22M660%20370C620%20285%20370%20265%20345%20400C322%20525%20690%20490%20680%20635C668%20785%20420%20790%20330%20680%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%22112%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M330%20640L250%20800L420%20745Z%22%20fill%3D%22%23fff%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2230%22%20stroke-linejoin%3D%22round%22/%3E%3Cpath%20d%3D%22M752.0%20162.0%20L781.4%20221.5%20L847.1%20231.1%20L799.6%20277.5%20L810.8%20342.9%20L752.0%20312.0%20L693.2%20342.9%20L704.4%20277.5%20L656.9%20231.1%20L722.6%20221.5Z%22%20fill%3D%22%23ffd24a%22%20stroke%3D%22%23ffd24a%22%20stroke-width%3D%2220%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="starlo-icon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>if(!window.supabase)try{(0,eval)(localStorage.getItem('starlo_lib')||'')}catch(e){}</script>
 <style>
 :root{
   --bg:#f9f9ff; --nav:#eceef4; --grp:#f9f9ff; --surf:#eceef4; --hi:#e3e5ec; --sep:#e0e2e8; --outl:#73777f;
@@ -500,6 +501,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
 .row.sel,.row.sel:hover{background:var(--pc)}
 .fld input:focus-visible,#fbar input:focus-visible{outline:none}
 </style>
+<style>#dP{white-space:pre-line}</style>
 </head>
 <body>
 
@@ -866,10 +868,9 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     if(r.error)return;P.length=1;r.data.forEach(function(p){P.push(mkPerson(p))})})}
   function loadWallet(){return Promise.all([sb.from('wallets').select('*').single(),sb.from('star_tx').select('*').order('created_at',{ascending:false}).limit(30)]).then(function(x){
     if(x[0].data){S.bal=x[0].data.balance;S.lastBonus=x[0].data.last_bonus?Date.parse(x[0].data.last_bonus):0}
-    S.hist=(x[1].data||[]).reverse().map(function(h){return {t:h.title,a:h.amount,ts:Date.parse(h.created_at)}})})}
+    if(x[1].data)S.hist=x[1].data.reverse().map(function(h){return {t:h.title,a:h.amount,ts:Date.parse(h.created_at)}})})}
   function loadAll(){
-    S.chats=[];
-    return Promise.all([sb.from('chat_state').select('*'),sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1500),loadPeople(),loadWallet(),sb.from('gifts').select('*').order('price'),sb.from('message_hidden').select('message_id')]).then(function(x){G=x[4].data||[];var HID={};(x[5].data||[]).forEach(function(h){HID[h.message_id]=1});
+    return Promise.all([sb.from('chat_state').select('*'),sb.from('messages').select('*').order('created_at',{ascending:false}).limit(1500),loadPeople(),loadWallet(),sb.from('gifts').select('*').order('price'),sb.from('message_hidden').select('message_id')]).then(function(x){if(x[1].error)throw x[1].error;S.chats=[];G=x[4].data||G;var HID={};(x[5].data||[]).forEach(function(h){HID[h.message_id]=1});
       (x[0].data||[]).forEach(function(s){var c=chat(s.peer_id);c.pin=s.pinned;c.cl=s.cleared_at?Date.parse(s.cleared_at):0});
       (x[1].data||[]).reverse().forEach(function(r){if(HID[String(r.id)])return;var c=chat(peerOf(r));if(c.cl&&Date.parse(r.created_at)<=c.cl)return;
         if(r.recipient===S.acc.id&&!r.read_at)c.un++;c.msgs.push(mapMsg(r))});
@@ -923,16 +924,19 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   }
   function bootUser(uid,n){
     n=n||0;
-    function again(m){if(n<6)return new Promise(function(ok){setTimeout(ok,1200+n*800)}).then(function(){return bootUser(uid,n+1)});authShow('aLogin');toast(m)}
+    function again(m){if(offView){later();return Promise.resolve()}if(n<6)return new Promise(function(ok){setTimeout(ok,1200+n*800)}).then(function(){return bootUser(uid,n+1)});authShow('aLogin');toast(m)}
     return sb.from('profiles').select('*').eq('id',uid).single().then(function(r){
       if(r.error||!r.data){
+        if(offView){later();return}
         var tr=r.error&&(!r.status||r.status>=500||/fetch|network|load failed|timeout/i.test(r.error.message||''));
         if(tr)return again('Нет связи с сервером. Попробуйте ещё раз');
         authShow('aLogin');return toast('Профиль не найден. Выполните supabase-schema.sql')}
       var p=r.data;if(p.deleted){reset();authShow('aIntro');sb.auth.signOut({scope:'local'}).catch(function(){});return}
-      S.acc={id:p.id,name:p.name,last:p.last,user:p.username,about:p.about,av:p.av,since:Date.parse(p.created_at),role:p.role||'user',frozen:!!p.frozen,avatar_path:p.avatar_path||null,photo:photoUrl(p.avatar_path)};
+      S.acc={id:p.id,name:p.name,last:p.last,user:p.username,about:p.about,av:p.av,since:Date.parse(p.created_at),email:offView?offMail:'',role:p.role||'user',frozen:!!p.frozen,avatar_path:p.avatar_path||null,photo:photoUrl(p.avatar_path)};
       UI.last=p.username;save();
-      return Promise.all([loadAll(),sb.from('profile_private').select('email').maybeSingle()]).then(function(x){S.acc.email=(x[1].data&&x[1].data.email)||'';S.session=true;listen();applyTheme();enterApp();loadPrem();splashOff();loadAppeals();loadPending()});
+      return Promise.all([loadAll(),sb.from('profile_private').select('email').maybeSingle()]).then(function(x){S.acc.email=x[1].data?x[1].data.email||'':S.acc.email||(offView&&offMail)||'';S.session=true;listen();applyTheme();
+        if(offView){offView=false;conn.bad=null;paintTtl();renderAll();if(cur){setComposer(cur);renderMsgs()}}else enterApp();
+        loadPrem();splashOff();loadAppeals();loadPending();saveCache()});
     }).catch(function(){return again('Нет связи с сервером. Попробуйте ещё раз')});
   }
   $('#regForm').onsubmit=function(e){
@@ -964,7 +968,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     });
   };
   $('#lForgot').onclick=function(){toast('Восстановление пароля пока недоступно')};
-  function reset(){closeFind();leaveTyping();UI.drafts={};UI.muted={};save();setInput('');stopRec(false);stopMedia();MC={};SEEN={};DONE={};conn.bad=null;conn.upd=false;if(CL)endCall(true,null);unlisten();$('#frz').hidden=true;S.appeals={};S.appealPending=false;S.prem={};S.acc=null;S.session=false;S.chats=[];S.hist=[];S.bal=0;P.length=1;cur=null;applyTheme();
+  function reset(){dropCache();closeFind();leaveTyping();UI.drafts={};UI.muted={};save();setInput('');stopRec(false);stopMedia();MC={};SEEN={};DONE={};conn.bad=null;conn.upd=false;if(CL)endCall(true,null);unlisten();$('#frz').hidden=true;S.appeals={};S.appealPending=false;S.prem={};S.acc=null;S.session=false;S.chats=[];S.hist=[];S.bal=0;P.length=1;cur=null;applyTheme();
     $$('.push').forEach(function(p){p.classList.remove('on')});switchTab(0)}
   function wipe(){go(sb.rpc('delete_my_account')).then(function(r){if(r.error)return;sb.auth.signOut();reset();authShow('aIntro')})}
   function enterApp(){switchTab(0);renderAll();$('#auth').classList.add('hide');askPermsOnce()}
@@ -977,6 +981,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   function mlabel(p){return {voice:'Голосовое сообщение',round:'Видеокружок',video:'Видео',img:'Фото'}[mkind(p)]}
   function preview(m){if(!m)return '';return m.img?mlabel(m.ip):m.k==='gift'?'Подарок: '+gname(m.g):(m.k==='stars'?(m.d==='in'?'Получено: ':'Перевод: ')+m.x+' Stars':m.x)}
   function renderList(){
+    queueCache();
     var q=$('#q').value.toLowerCase(),L=$('#list');L.innerHTML='';
     var um=q.trim().match(/^@([a-z][a-z0-9_]{0,31})$/);
     if(um){
@@ -1033,6 +1038,13 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   }
 
   /* настройки и профиль */
+  var COPY='© 2026 Starlo · Void902';
+  function about(){ask('О приложении','Starlo, версия '+VER+'\n'+COPY+'\nВсе права защищены. Копирование дизайна и кода без разрешения автора запрещено.','Понятно',function(){})}
+  function getApk(){var url=new URL('starlo.apk',window.STARLO_SITE||location.href).href;
+    fetch(url+'?check='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){
+      if(!r.ok)return toast('APK ещё не загружен на сайт');
+      var a=document.createElement('a');a.href=url;a.download='starlo.apk';document.body.appendChild(a);a.click();a.remove();toast('Скачиваю APK…')
+    }).catch(function(){toast('Нет интернета')})}
   function srow(icon,color,label,right,fn){
     var r=el('button','srow'),i=el('span','sic');i.style.background=color;i.innerHTML=ic(icon);r.appendChild(i);
     var b=el('span','sb');b.appendChild(el('span','',label));
@@ -1051,8 +1063,11 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     E.appendChild(grp(rows));
     var del=srow('bin','#e53935','Удалить аккаунт',null,function(){ask('Удалить аккаунт?','Аккаунт, переписка и Stars будут удалены безвозвратно.','Удалить',wipe)});
     del.querySelector('.sb span').style.color='var(--red)';
-    E.appendChild(grp([srow('up','#0b61a4','Проверить обновления',VER,function(){checkUpdate(true)})]));
+    E.appendChild(grp([srow('up','#0b61a4','Проверить обновления',VER,function(){checkUpdate(true)}),
+      srow('up','#1e8e3e','Скачать приложение (APK)','',getApk)]));
+    E.appendChild(grp([srow('edit','#8e8e93','О приложении',null,about)]));
     E.appendChild(grp([srow('out','#8e8e93','Выйти',null,logout),del]));
+    var cp=el('div','',COPY);cp.style.cssText='text-align:center;color:var(--sec);font-size:13px;padding:8px 16px 16px';E.appendChild(cp);
   }
   function renderProfile(){
     var E=$('#sprof');E.innerHTML='';if(!S.acc)return;
@@ -1189,7 +1204,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     var p=person(cur),s=$('#cSt');s.textContent=typing?'печатает…':(p.del?'был(а) давно':p.on?'в сети':p.st);s.className=(typing||p.on)?'live':'';
   }
   function openChat(id){cancelReply();closeMenu();if(cur!==id){stopRec(false);stopMedia();saveDraft();closeFind();loadDraft(id);joinTyping(id)}
-    cur=id;var c=chat(id),p=person(id);$('#fx').classList.remove('on');if(c.un){var last=c.msgs.slice(-c.un).filter(function(m){return m.fx&&m.d==='in'}).pop();if(last)setTimeout(function(){if(cur===id)playFx(last.fx)},350);c.un=0;go(sb.rpc('mark_read',{p_peer:id}))}
+    cur=id;var c=chat(id),p=person(id);$('#fx').classList.remove('on');if(c.un){var last=c.msgs.slice(-c.un).filter(function(m){return m.fx&&m.d==='in'}).pop();if(last)setTimeout(function(){if(cur===id)playFx(last.fx)},350);c.un=0;if(!offView)go(sb.rpc('mark_read',{p_peer:id}))}
     $('#cName').textContent=p.name;fillBd($('#cBd'),p);$('#cAva').classList.toggle('prem',!p.del&&isPrem(id));setStatus(false);
     var a=$('#cAva');a.textContent=p.del?'':(p.ch||p.name.charAt(0));if(p.del)a.innerHTML=ic('ghost');a.style.background=p.del?'#9aa0a6':GR[p.av%7];
     if(p.photo&&!p.del){a.textContent='';a.style.backgroundImage="url('"+p.photo+"')";a.style.backgroundSize='cover';a.style.backgroundPosition='center'}
@@ -1802,7 +1817,9 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     c.tm=setInterval(function(){if(CL===c&&!c.dt)cStat(fmtT(Date.now()-c.t0))},1000)}
   function flushIce(){var c=CL;if(!c||!c.pc||!c.pc.remoteDescription)return;c.pend.splice(0).forEach(function(x){c.pc.addIceCandidate(x).catch(function(){})})}
   function newCall(o){o.pend=[];o.cam=o.video;o.rcam=o.video;o.spk=false;return o}
+  var CALLS_ON=false; /* поставьте true, чтобы вернуть звонки */
   function startCall(id,video){
+    if(!CALLS_ON)return toast('Вызовы временно недоступны');
     if(CL)return toast('Вы уже разговариваете');
     if(!sb||!S.acc)return;if(S.acc.frozen)return toast('Аккаунт заморожен');
     stopRec(false);stopMedia();
@@ -1829,6 +1846,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
       var k=tr.receiver.track.kind,t=c.stream.getTracks().filter(function(x){return x.kind===k})[0]||null;
       tr.direction='sendrecv';if(k==='video')c.vs=tr.sender;return tr.sender.replaceTrack(t)}))}
   function onSignal(s){
+    if(!CALLS_ON)return;
     if(!S.acc||s.recipient!==S.acc.id)return;
     var key=s.id!=null?String(s.id):s.call_id+'|'+s.kind+'|'+s.created_at;
     if(SEEN[key])return;SEEN[key]=1;
@@ -1887,7 +1905,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     if(!CL)return;var c=CL;c.spk=!!on;$('#cSpk').classList.toggle('on',c.spk);
     var a=$('#rA');
     if(window.MMNative&&MMNative.setSpeaker){a.volume=1;try{MMNative.setSpeaker(!!on);if(MMNative.proximity)MMNative.proximity(!on&&!c.video)}catch(e){}return}
-    a.volume=on||!matchMedia('(pointer:coarse)').matches?1:.35;
+    a.volume=1;
     var md=navigator.mediaDevices;
     if(a.setSinkId&&md&&md.enumerateDevices)md.enumerateDevices().then(function(ds){
       if(CL!==c||c.spk!==!!on)return;
@@ -1923,6 +1941,8 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     var t=Date.now();if(t<dk.cool||t-CL.t0<6000||t-lastTap<6000)return;
     if(ori.seen&&ori.beta>20&&ori.beta<=55)return;
     darkOn(true)},1000);
+  /* если браузер не дал включить звук сам, включаем по первому касанию во время звонка */
+  $('#callv').addEventListener('click',function(){['#rA','#rV'].forEach(function(s){var m=$(s);if(m.srcObject&&m.paused)m.play().catch(function(){})})});
   $('#cSpk').onclick=function(){if(CL){CL.spkUser=true;setSpk(!CL.spk)}};
   $('#cScr').onclick=function(){darkOn(true)};
   $('#cCall').onclick=function(){reqOri();if(cur)startCall(cur,false)};
@@ -2059,7 +2079,7 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
   },{passive:true});
 
   applyTheme();
-  var VER='2026-12-25-h';if(UI.ver!==VER){UI.ver=VER;save();setTimeout(function(){toast('Обновлено до версии '+VER)},2500)}
+  var VER='2026-12-26-d';if(UI.ver!==VER){UI.ver=VER;save();setTimeout(function(){toast('Обновлено до версии '+VER)},2500)}
   /* ===== OTA: сравниваем версию на сайте с запущенной ===== */
   var updAsked='',updT=0;
   function checkUpdate(manual){
@@ -2068,23 +2088,55 @@ textarea{font:inherit;color:inherit;border:0;outline:0;background:none}
     if(!manual&&(document.hidden||Date.now()-updT<60000))return;
     if(CL||REC)return;updT=Date.now();
     if(manual)toast('Проверяю обновления…');
-    fetch(location.pathname+'?check='+updT,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
+    fetch((window.STARLO_SITE?window.STARLO_SITE+'index.html':location.pathname)+'?check='+updT,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.text()}).then(function(t){
       var m=/var VER='([\w.-]+)'/.exec(t),v=m&&m[1];if(CL||REC)return;
       if(!v||v===VER){if(manual)toast('У вас последняя версия: '+VER);return}
       if(v===updAsked&&!manual)return;updAsked=v;
-      ask('Доступно обновление','Версия '+v+'. Из аккаунта выходить не придётся.','Обновить',function(){saveDraft();location.replace(location.pathname+'?v='+encodeURIComponent(v))})}).catch(function(){if(manual)toast('Не удалось проверить. Проверьте интернет')})}
+      ask('Доступно обновление','Версия '+v+'. Из аккаунта выходить не придётся.','Обновить',function(){saveDraft();if(window.STARLO_SITE)location.reload();else location.replace(location.pathname+'?v='+encodeURIComponent(v))})}).catch(function(){if(manual)toast('Не удалось проверить. Проверьте интернет')})}
   setTimeout(checkUpdate,5000);setInterval(checkUpdate,600000);
   document.addEventListener('visibilitychange',checkUpdate);
+
+  /* офлайн: копия переписки на телефоне */
+  var CKEY='mm_cache',offView=false,offMail='',cacheT=null,retryT=null,booted=false;
+  function tokenUid(){try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){var o=JSON.parse(localStorage.getItem(k));return (o&&o.user&&o.user.id)||(o&&o.currentSession&&o.currentSession.user.id)||''}}}catch(e){}return ''}
+  function saveCache(){clearTimeout(cacheT);cacheT=null;if(!S.session||!S.acc)return;
+    var sizes=[100,30,8];
+    for(var i=0;i<sizes.length;i++){
+      try{localStorage.setItem(CKEY,JSON.stringify({acc:S.acc,prem:S.prem,p:P.slice(1),g:G,bal:S.bal,lb:S.lastBonus,hist:S.hist,
+        chats:S.chats.map(function(c){return {id:c.id,un:c.un,pin:c.pin,cl:c.cl,msgs:c.msgs.slice(-sizes[i])}})}));return}catch(e){}}}
+  function queueCache(){if(S.session&&!cacheT)cacheT=setTimeout(saveCache,1500)}
+  function dropCache(){clearTimeout(cacheT);cacheT=null;clearTimeout(retryT);offView=false;offMail='';try{localStorage.removeItem(CKEY)}catch(e){}}
+  function showCache(){
+    var d=null;try{d=JSON.parse(localStorage.getItem(CKEY))}catch(e){}
+    if(!d||!d.acc||d.acc.id!==tokenUid())return;
+    try{
+      S.acc=d.acc;offMail=d.acc.email||'';S.prem=d.prem||{};G=d.g||[];S.bal=d.bal||0;S.lastBonus=d.lb||0;S.hist=d.hist||[];
+      P.length=1;(d.p||[]).forEach(function(p){p.on=false;P.push(p)});S.chats=d.chats||[];chat(SYS);
+      offView=true;conn.bad=navigator.onLine===false?'net':'srv';
+      applyTheme();enterApp();paintTtl();splashOff();
+    }catch(e){offView=false;S.acc=null;S.chats=[];P.length=1;dropCache()}
+  }
+  document.addEventListener('visibilitychange',function(){if(document.hidden)saveCache()});
+  window.addEventListener('pagehide',saveCache);
   if(sb){
     sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT'&&S.session){reset();authShow('aLogin')}});
     function startSession(n){n=n||0;
       sb.auth.getSession().then(function(r){var ss=r.data&&r.data.session;
         if(ss)return bootUser(ss.user.id);
+        if(offView)return lost();
         if((r.error||booting)&&n<4)return setTimeout(function(){startSession(n+1)},700*(n+1));
         authShow('aIntro')
-      }).catch(function(){if(n<4)setTimeout(function(){startSession(n+1)},900);else authShow('aIntro')})}
+      }).catch(function(){if(offView)return later();if(n<4)setTimeout(function(){startSession(n+1)},900);else authShow('aIntro')})}
+    /* вход не подтверждён: если ключ входа цел, это просто нет сети */
+    var later=function(){clearTimeout(retryT);retryT=setTimeout(retry,8000)};
+    var retry=function(){clearTimeout(retryT);if(offView)startSession(0)};
+    var lost=function(){if(tokenUid())return later();reset();authShow('aLogin')};
+    window.addEventListener('online',retry);
+    showCache();
     startSession(0);
   }else authShow('aIntro');
+  if(!window.STARLO_SITE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
+    navigator.serviceWorker.register('sw.js').catch(function(){});
 })();
 </script>
 </body>
